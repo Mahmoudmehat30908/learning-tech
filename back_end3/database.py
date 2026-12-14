@@ -31,7 +31,7 @@ foreign key (Patient) references Users(Id_user))
         conn.execute(tb1)
         conn.execute(tb2)
         conn.execute(tb3)
-
+        
 def signup(name:str,user_name:str,password:str,type:str):
     passw=password.encode('utf-8')
     salt=bcrypt.gensalt()
@@ -73,7 +73,7 @@ def check_type(id_user:int):
      cursor=conn.execute("select Type from Users where Id_user=?",(id_user,))
      row1=cursor.fetchone()
      conn.close()
-     return row1["Type"]
+     return row1["Type"] if row1 else None
 def add_slots(cost,time,specialization,id_user):
      with connect() as conn:
           try:
@@ -94,7 +94,7 @@ def use_slot(Appointment:int,id_user:int):
      with connect() as conn:
           try:
                
-              cursor= conn.execute("update   Avilable_slots set is_booked=? where Id_slots=? ",(1,Appointment))
+              cursor= conn.execute("update   Avilable_slots set is_booked=? where Id_slots=? and is_booked=? ",(1,Appointment,0))
               if cursor.rowcount==0:
                    return False
               conn.execute("insert into Appointments (Appointment,Patient) values(?,?) ",(Appointment,id_user))
@@ -108,7 +108,7 @@ def update_time(time,id_user,id_slot):
      with connect() as conn:
          try:
           cursor=conn.execute("update Avilable_slots set Time=? where Doctor=? and Id_slots=? ",(time,id_user,id_slot))
-          if cursor.rowcount()==0:
+          if cursor.rowcount==0:
                return False
           return True
          except sqlite3.Error as e:

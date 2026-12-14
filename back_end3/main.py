@@ -48,7 +48,7 @@ def show_p():#id=Depends(check_p))
    if not c :
        raise HTTPException(status_code=404)
    return c
-@app.put("/buy /{id}")
+@app.put("/buy/{id}")
 def use(data:slot_info,id=Depends(check_p)):
     h=database.use_slot(data.id_slot,id)
     if not h:
