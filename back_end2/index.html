@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>متجر حودة | نظام الإدارة</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --success: #10b981;
+            --danger: #ef4444;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #e2e8f0;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body {
+            background: linear-gradient(135deg, #e0e7ff 0%, #f1f5f9 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 25px 15px;
+            color: var(--text);
+        }
+        .container { max-width: 960px; margin: auto; }
+        .navbar {
+            background: var(--card);
+            padding: 16px 24px;
+            border-radius: 14px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        .navbar h1 { margin: 0; font-size: 22px; color: var(--primary); }
+        .badge {
+            background: #dbeafe;
+            color: var(--primary-dark);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+        .card {
+            background: var(--card);
+            padding: 24px;
+            border-radius: 14px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            border: 1px solid var(--border);
+        }
+        h2, h3 { margin-top: 0; color: var(--text); font-size: 18px; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px; }
+        label { font-size: 13px; color: var(--muted); font-weight: 600; display: block; margin-top: 8px; }
+        input, select {
+            width: 100%;
+            padding: 11px 14px;
+            margin: 5px 0 12px;
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            font-size: 15px;
+            transition: border 0.2s;
+        }
+        input:focus, select:focus { outline: none; border-color: var(--primary); }
+        button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: var(--primary);
+            color: #fff;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.2s;
+        }
+        button:hover { background: var(--primary-dark); }
+        button:active { transform: scale(0.98); }
+        button.success-btn { background: var(--success); }
+        button.success-btn:hover { background: #059669; }
+        button.danger-btn { background: var(--danger); width: auto; padding: 8px 18px; font-size: 14px; }
+        button.outline-btn { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); width: auto; padding: 7px 14px; font-size: 13px; margin-bottom: 10px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 8px; overflow: hidden; border-radius: 8px; }
+        th, td { padding: 12px; text-align: center; border-bottom: 1px solid var(--border); }
+        th { background: #f8fafc; color: var(--muted); font-size: 14px; }
+        tr:hover { background: #f8fafc; }
+        .hidden { display: none !important; }
+        .toast {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            padding: 12px 24px; border-radius: 10px; font-weight: bold;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15); z-index: 1000;
+        }
+        .toast.ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .toast.err { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    </style>
+</head>
+<body>
+
+<div id="toast" class="toast hidden"></div>
+
+<div class="container">
+    <!-- الهيدر العلوي -->
+    <div class="navbar">
+        <h1>🛒 نظام إدارة المتجر</h1>
+        <div id="nav-actions" class="hidden" style="display:flex; align-items:center; gap:12px;">
+            <span id="user-badge" class="badge"></span>
+            <button class="danger-btn" onclick="logout()">خروج</button>
+        </div>
+    </div>
+
+    <!-- 1. شاشة تسجيل الدخول وإنشاء الحساب -->
+    <div id="auth-section" class="grid">
+        <div class="card">
+            <h2>🔐 تسجيل الدخول</h2>
+            <label>اسم المستخدم</label>
+            <input type="text" id="login-user" placeholder="اكتب اسم المستخدم">
+            <label>كلمة المرور</label>
+            <input type="password" id="login-pass" placeholder="••••••••">
+            <button onclick="login()">دخول للحساب</button>
+        </div>
+
+        <div class="card">
+            <h2>✨ إنشاء حساب جديد</h2>
+            <label>اسم المستخدم</label>
+            <input type="text" id="reg-user" placeholder="اختر اسم مستخدم">
+            <label>كلمة المرور</label>
+            <input type="password" id="reg-pass" placeholder="••••••••">
+            <label>نوع الحساب</label>
+            <select id="reg-type">
+                <option value="customer">عميل (مشتري)</option>
+                <option value="seller">بائع (تاجر)</option>
+            </select>
+            <button class="success-btn" onclick="signup()">إنشاء الحساب</button>
+        </div>
+    </div>
+
+    <!-- 2. لوحة تحكم البائع (Seller) -->
+    <div id="seller-section" class="hidden">
+        <div class="grid">
+            <div class="card">
+                <h3>➕ إضافة منتج جديد</h3>
+                <label>اسم المنتج</label>
+                <input type="text" id="p-name" placeholder="مثال: لابتوب Dell">
+                <label>السعر</label>
+                <input type="number" step="0.01" id="p-price" placeholder="0.00">
+                <label>الكمية المتاحة</label>
+                <input type="number" id="p-amount" placeholder="0">
+                <button onclick="addProduct()">حفظ المنتج</button>
+            </div>
+
+            <div class="card">
+                <h3>✏️ تعديل منتج موجود</h3>
+                <label>رقم المنتج (ID)</label>
+                <input type="number" id="upd-id" placeholder="اكتب رقم المنتج من الجدول بالأسفل">
+                <label>السعر الجديد</label>
+                <input type="number" step="0.01" id="upd-price" placeholder="السعر الجديد">
+                <button onclick="updatePrice()">تحديث السعر</button>
+                <label>الكمية الجديدة</label>
+                <input type="number" id="upd-amount" placeholder="الكمية الجديدة">
+                <button class="success-btn" onclick="updateAmount()">تحديث الكمية</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h3 style="border:none; margin:0;">📦 منتجاتي في المخزن</h3>
+                <button class="outline-btn" onclick="loadSellerProducts()">🔄 تحديث</button>
+            </div>
+            <table>
+                <thead><tr><th>رقم المنتج (ID)</th><th>الاسم</th><th>السعر</th><th>الكمية</th></tr></thead>
+                <tbody id="seller-products-table"></tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h3 style="border:none; margin:0;">📊 تقرير المبيعات</h3>
+                <button class="outline-btn" onclick="loadSellerReport()">🔄 عرض التقرير</button>
+            </div>
+            <table>
+                <thead><tr><th>المنتج</th><th>العميل</th><th>إجمالي الكمية</th><th>عدد الطلبات</th></tr></thead>
+                <tbody id="seller-report-table"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 3. لوحة تحكم العميل (Customer) -->
+    <div id="customer-section" class="hidden">
+        <div class="card">
+            <h3>🛍️ شراء منتج</h3>
+            <div class="grid">
+                <div>
+                    <label>رقم المنتج (ID)</label>
+                    <input type="number" id="buy-id" placeholder="رقم المنتج">
+                </div>
+                <div>
+                    <label>الكمية المطلوبة</label>
+                    <input type="number" id="buy-amount" placeholder="الكمية">
+                </div>
+            </div>
+            <button class="success-btn" onclick="buyProduct()">تأكيد الشراء</button>
+        </div>
+
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h3 style="border:none; margin:0;">🧾 فاتورة مشترياتي</h3>
+                <button class="outline-btn" onclick="loadCustomerInvoice()">🔄 تحديث الفاتورة</button>
+            </div>
+            <table>
+                <thead><tr><th>المنتج</th><th>الكمية</th><th>البائع / السعر</th></tr></thead>
+                <tbody id="customer-invoice-table"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API = ""; // فارغ ليعمل تلقائياً على نفس الرابط (محلي أو أونلاين)
+
+    function notify(msg, isErr = false) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.className = "toast " + (isErr ? "err" : "ok");
+        setTimeout(() => t.className = "toast hidden", 3500);
+    }
+
+    function checkSession() {
+        const id = localStorage.getItem("id_user");
+        const type = localStorage.getItem("type");
+
+        document.getElementById("auth-section").classList.add("hidden");
+        document.getElementById("seller-section").classList.add("hidden");
+        document.getElementById("customer-section").classList.add("hidden");
+        document.getElementById("nav-actions").classList.add("hidden");
+
+        if (!id || !type) {
+            document.getElementById("auth-section").classList.remove("hidden");
+        } else {
+            document.getElementById("nav-actions").classList.remove("hidden");
+            document.getElementById("user-badge").textContent = `ID: ${id} | ${type === 'seller' ? 'بائع' : 'عميل'}`;
+
+            if (type === "seller") {
+                document.getElementById("seller-section").classList.remove("hidden");
+                loadSellerProducts();
+            } else if (type === "customer") {
+                document.getElementById("customer-section").classList.remove("hidden");
+                loadCustomerInvoice();
+            }
+        }
+    }
+
+    async function signup() {
+        const body = {
+            user_name: document.getElementById("reg-user").value,
+            password: document.getElementById("reg-pass").value,
+            type: document.getElementById("reg-type").value
+        };
+        const res = await fetch(`${API}/makeaccount`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+        });
+        if (res.ok) notify("تم إنشاء الحساب بنجاح! سجل دخولك الآن.");
+        else notify("فشل إنشاء الحساب (تأكد من البيانات)", true);
+    }
+
+    async function login() {
+        const body = {
+            user_name: document.getElementById("login-user").value,
+            password: document.getElementById("login-pass").value
+        };
+        const res = await fetch(`${API}/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+        });
+        if (res.ok) {
+            const data = await res.json();
+            localStorage.setItem("id_user", data.id_user);
+            localStorage.setItem("type", data.type);
+            notify("مرحباً بك!");
+            checkSession();
+        } else {
+            notify("اسم المستخدم أو كلمة المرور غير صحيحة", true);
+        }
+    }
+
+    function logout() {
+        localStorage.clear();
+        checkSession();
+        notify("تم تسجيل الخروج");
+    }
+
+    // --- دوال البائع (ترسل /{id} و Depends يتحقق من الداتا بيز) ---
+    async function addProduct() {
+        const id = localStorage.getItem("id_user");
+        const body = {
+            name: document.getElementById("p-name").value,
+            price: parseFloat(document.getElementById("p-price").value),
+            amount: parseInt(document.getElementById("p-amount").value)
+        };
+        const res = await fetch(`${API}/addpr/${id}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+        });
+        if (res.ok) { notify("تمت إضافة المنتج بنجاح"); loadSellerProducts(); }
+        else notify(`فشل الإضافة (${res.status})`, true);
+    }
+
+    async function updatePrice() {
+        const id = localStorage.getItem("id_user");
+        const body = {
+            id_p: parseInt(document.getElementById("upd-id").value),
+            price: parseFloat(document.getElementById("upd-price").value)
+        };
+        const res = await fetch(`${API}/change_price/${id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+        });
+        if (res.ok) { notify("تم تحديث السعر"); loadSellerProducts(); }
+        else notify(`فشل التحديث (${res.status})`, true);
+    }
+
+    async function updateAmount() {
+        const id = localStorage.getItem("id_user");
+        const body = {
+            id_p: parseInt(document.getElementById("upd-id").value),
+            amount: parseInt(document.getElementById("upd-amount").value)
+        };
+        const res = await fetch(`${API}/change_amount/${id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+        });
+        if (res.ok) { notify("تم تحديث الكمية"); loadSellerProducts(); }
+        else notify(`فشل التحديث (${res.status})`, true);
+    }
+
+    async function loadSellerProducts() {
+        const id = localStorage.getItem("id_user");
+        const res = await fetch(`${API}/all_products/${id}`);
+        const tbody = document.getElementById("seller-products-table");
+        tbody.innerHTML = "";
+        if (res.ok) {
+            const list = await res.json();
+            list.forEach(p => {
+                tbody.innerHTML += `<tr><td>${p.id_p ?? '-'}</td><td>${p.name}</td><td>${p.price}</td><td>${p.amount}</td></tr>`;
+            });
+        }
+    }
+
+    async function loadSellerReport() {
+        const id = localStorage.getItem("id_user");
+        const res = await fetch(`${API}/sellershow/${id}`);
+        const tbody = document.getElementById("seller-report-table");
+        tbody.innerHTML = "";
+        if (res.ok) {
+            const list = await res.json();
+            list.forEach(r => {
+                const vals = Object.values(r);
+                tbody.innerHTML += `<tr><td>${vals[0] ?? '-'}</td><td>${vals[1] ?? '-'}</td><td>${vals[2] ?? '-'}</td><td>${vals[3] ?? '-'}</td></tr>`;
+            });
+        }
+    }
+
+    // --- دوال العميل ---
+    async function buyProduct() {
+        const id = localStorage.getItem("id_user");
+        const body = {
+            product_inf: parseInt(document.getElementById("buy-id").value),
+            amount: parseInt(document.getElementById("buy-amount").value)
+        };
+        const res = await fetch(`${API}/buy/${id}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+        });
+        if (res.ok) { notify("تمت عملية الشراء بنجاح!"); loadCustomerInvoice(); }
+        else notify(`فشل الشراء (${res.status})`, true);
+    }
+
+    async function loadCustomerInvoice() {
+        const id = localStorage.getItem("id_user");
+        const res = await fetch(`${API}/cus/${id}`);
+        const tbody = document.getElementById("customer-invoice-table");
+        tbody.innerHTML = "";
+        if (res.ok) {
+            const list = await res.json();
+            list.forEach(item => {
+                const vals = Object.values(item);
+                tbody.innerHTML += `<tr><td>${vals[0] ?? '-'}</td><td>${vals[1] ?? '-'}</td><td>${vals[2] ?? '-'}</td></tr>`;
+            });
+        }
+    }
+
+    checkSession();
+</script>
+
+</body>
+</html>
