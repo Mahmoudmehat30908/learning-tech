@@ -57,7 +57,7 @@ def login(user_name:str,password:str):
            ent_password=password.encode('utf-8')
            stored_pass=i["Password"].encode('utf-8')
            if bcrypt.checkpw(ent_password,stored_pass):
-                cursor=conn.execute("select Id_user from Users Where User_name =?",(user_name,))
+                cursor=conn.execute("select Id_user , Type from Users Where User_name =?",(user_name,))
                 row2=cursor.fetchone()
                 conn.close()
                 return dict(row2) if row2 else None
@@ -136,7 +136,7 @@ def show_slots_d(Id_user):
      rows=cursor.fetchall()
      conn.close()
      return [dict(row) for row in rows]
-def delete_slot(id_user,id_slot):# محتاج تعديل بكره هنا
+def delete_slot_d(id_user,id_slot):# محتاج تعديل بكره هنا
      with connect() as conn:
           try:
                cursor=conn.execute("delete  from Avilable_slots   where Doctor=? and Id_slots=? and is_booked=?",(id_user,id_slot,0))
@@ -148,3 +148,18 @@ def delete_slot(id_user,id_slot):# محتاج تعديل بكره هنا
                return False#اقفل كل الاتصالات
           finally:
                conn.close()
+def delete_slot_p(id_user,id_slot):
+     with connect() as conn:
+      try:
+          cursor=conn.execute("delete from Appointments where Appointment=? and Patient=?",(id_slot,id_user))
+          if cursor.rowcount==0:
+               return False
+          conn.execute("update Avilable_slots set is_booked =? where Id_slots=? and is_booked=?",(0,id_slot,1))
+          return True
+      except sqlite3.Error as e:
+           print(f"error{e}")
+           return False
+      finally:
+           conn.close()
+           
+     
