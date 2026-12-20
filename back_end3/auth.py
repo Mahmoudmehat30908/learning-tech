@@ -7,7 +7,7 @@ ALGORITHM = "HS256"
 security=HTTPBearer()
 def create_token( user_id ,user_type):
     payload={ "user_id":user_id,"user_type":user_type , "exp":datetime.now(timezone.utc)+timedelta(hours=2)}
-    token=jwt(payload,SECRET_KEY,algorithm=ALGORITHM)
+    token=jwt.encode(payload,SECRET_KEY,algorithms=ALGORITHM)
     return token
 def current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
     token=credentials.credentials

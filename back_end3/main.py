@@ -15,12 +15,12 @@ class slot_info(BaseModel):
     specialization:str|None=None
     time:str|None=None
 def check_p(user:dict=Depends(auth.current_user)):
-      if user["type"]!="patirnt":
+      if user["user_type"]!="patient":
         raise HTTPException(status_code=403)
       return  user["user_id"]
 def check_d(user:dict=Depends(auth.current_user)):
     
-    if user["type"]!="doctor":
+    if user["user_type"]!="doctor":
         raise HTTPException(status_code=404)
     return user["user_id"]
 
