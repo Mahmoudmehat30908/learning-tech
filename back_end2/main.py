@@ -14,12 +14,12 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-def check_seller(user:dict=Depends(auth.take_current_acc())):
+def check_seller(user:dict=Depends(auth.take_current_acc)):
    
    if user["type"]!="seller":
       raise HTTPException(status_code=403)
    return user["user_id"]
-def check_cus(user:dict=Depends(auth.take_current_acc())):
+def check_cus(user:dict=Depends(auth.take_current_acc)):
    
    if user['type']!="customer":
       raise HTTPException(status_code=403)
@@ -52,8 +52,8 @@ def login1(data:login):
    a=database.login(data.user_name,data.password)
    if not a :
       raise HTTPException(status_code=404)
-   token=auth.make_token(user_id=a["user_id"],type=a["type"])
-   return {"acces_token":token,"token_type":"bearer"}
+   token=auth.make_token(user_id=a["id_user"],type=a["type"])
+   return {"access_token":token,"token_type":"bearer"}
 @app.get("/all_products")
 def all_data(id):
    b=database.all_product(id)
@@ -85,7 +85,7 @@ def buy_bro(data:buy,id=Depends(check_cus)):
    return y
 
 @app.get("/sellershow")
-def seller(id=Depends(check_cus)):
+def seller(id=Depends(check_seller)):
  
    m=database.seller(id)
    if not m :
@@ -97,7 +97,7 @@ def add(data:product_data,id=Depends(check_seller)):
   
     o=database.add_p(data.name,data.price,data.amount,id)
     if not o:
-       raise HTTPException(satus_code=404)
+       raise HTTPException(status_code=404)
     return o
 
     

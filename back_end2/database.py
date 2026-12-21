@@ -63,8 +63,9 @@ def login(user_name:str,password:str):
     ent_pass=password.encode("utf-8")
     stored_pass=i["password"].encode("utf-8")
     if bcrypt.checkpw(ent_pass,stored_pass):
-        cursor=conn.execute("select id_user , type where user_name=?",(user_name,))
+        cursor=conn.execute("select id_user , type from users where user_name=?",(user_name,))
         rows=cursor.fetchone()
+        conn.close()
         return dict(rows) if rows else None
     else:
         conn.close()
@@ -126,13 +127,13 @@ def all_product(id_user):
     return [dict(row) for row in rows]
 def seller(user_id):
     conn=connect()
-    cursor=conn.execute("select  products.name,sum(sales.amount),sales.id_cus,count(sales.product) from sales inner join products on sales.product=products.id_p where product.id_seller=?,group by sales.id_cus order by count(sales.product)",(user_id,))
+    cursor=conn.execute("select  products.name,sum(sales.amount),sales.id_cus,count(sales.product) from sales inner join products on sales.product=products.id_p where products.id_seller=? group by sales.id_cus order by count(sales.product)",(user_id,))
     rows=cursor.fetchall()
     conn.close()
     return[dict(row) for row in rows]
 def cus(id_user):
     conn=connect()
-    cursor=conn.execute("select products.name, sales.amount,product.id_seller from products inner join sales on product.id_p=sales.product where sales.id_cus=?  ",(id_user,))
+    cursor=conn.execute("select products.name, sales.amount,products.id_seller from products inner join sales on products.id_p=sales.product where sales.id_cus=?  ",(id_user,))
     rows=cursor.fetchall()
     conn.close()
     return[dict(row) for row in rows]
