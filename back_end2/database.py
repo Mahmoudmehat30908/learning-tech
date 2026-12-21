@@ -40,20 +40,37 @@ def mk_tb():
 # """
 def signup(user_name:str,password:str,type:str):
     with connect() as conn :
+        passw=password.encode("utf-8")
+        salt=bcrypt.gensalt()
+        hash=bcrypt.hashpw(passw,salt)
+        hash_pass=hash.decode("utf-8")
         try :
-            hashed_pw = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
-            conn.execute("insert into users (user_name,password,type)values(?,?,?)",(user_name,hashed_pw,type))
+            conn.execute("insert into users (user_name,password,type)values(?,?,?)",(user_name,hash_pass,type))
             return True
         except sqlite3.Error as e:
          print(f"erroe {e}")
          return False
+        finally:
+            conn.close()
 def login(user_name:str,password:str):
     conn=connect()
-    cursor=conn.execute("select id_user ,type from users where user_name=? and password=?",(user_name,password))
+    cursor=conn.execute("select password from users where user_name=? ",(user_name,))
     row=cursor.fetchone()
-    conn.close()
+    i = dict(row) if row else None
+    if row is None:
+        conn.close()
+        return False
+    ent_pass=password.encode("utf-8")
+    stored_pass=i["password"].encode("utf-8")
+    if bcrypt.checkpw(ent_pass,stored_pass):
+        cursor=conn.execute("select id_user , type where user_name=?",(user_name,))
+        rows=cursor.fetchone()
+        return dict(rows) if rows else None
+    else:
+        conn.close()
+        return False
 
-    return dict(row) if row else None
+    
 def add_p(name,price,amount,id_user):
     with connect() as conn:
         try:
@@ -62,6 +79,8 @@ def add_p(name,price,amount,id_user):
         except sqlite3.Error as e:
             print(f"error:{e}")
             return False
+        finally:
+            conn.close()
 def buy(product_id,amount_bought,id_user):
     with connect()as conn:
         try:
@@ -73,6 +92,8 @@ def buy(product_id,amount_bought,id_user):
         except sqlite3.Error as e:
            print(f"error :{e}")
            return False
+        finally:
+            conn.close()
 def change_amount(amount,id_user,id_p):
     with connect() as conn:
         try:
@@ -83,6 +104,8 @@ def change_amount(amount,id_user,id_p):
         except sqlite3.Error as e:
             print(f"error:{e}")
             return False
+        finally:
+            conn.close()
 def change_price(price,id_user,id_p):
     with connect() as conn:
         try:
@@ -93,6 +116,8 @@ def change_price(price,id_user,id_p):
         except sqlite3.Error as e:
             print(f"error:{e}")
             return False
+        finally:
+            conn.close()
 def all_product(id_user):
     conn=connect()
     cursor=conn.execute("select name , amount, price from products where id_seller=?",(id_user,))
@@ -112,8 +137,9 @@ def cus(id_user):
     conn.close()
     return[dict(row) for row in rows]
 def get_type(id_user):
-    conn=connect()
-    cursor=conn.execute("select type from users where id_user=?",(id_user,))
-    rows=cursor.fetchone()
-    conn.close()
-    return rows["type"] if rows else None
+   
+        conn=connect()
+        cursor=conn.execute("select type from users where id_user=?",(id_user,))
+        rows=cursor.fetchone()
+        conn.close()
+        return rows["type"] if rows else None
