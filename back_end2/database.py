@@ -50,8 +50,7 @@ def signup(user_name:str,password:str,type:str):
         except sqlite3.Error as e:
          print(f"erroe {e}")
          return False
-        finally:
-            conn.close()
+       
 def login(user_name:str,password:str):
     conn=connect()
     cursor=conn.execute("select password from users where user_name=? ",(user_name,))

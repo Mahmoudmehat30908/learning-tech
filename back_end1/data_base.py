@@ -87,6 +87,6 @@ def upd(id:int,task:str,id_u):
     
     cursor=conn.execute("update task_tb set task=? where id=? and user_key=?",(task,id,id_u))
     update=cursor.rowcount>0
-    conn.close()
+    
     return update
 

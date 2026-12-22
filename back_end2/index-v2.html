@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StoreHub - Store Management</title>
+    <style>
+        :root {
+            --bg: #f3f4f6;
+            --surface: #ffffff;
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --success: #059669;
+            --success-hover: #047857;
+            --warning: #d97706;
+            --warning-hover: #b45309;
+            --danger: #dc2626;
+            --danger-hover: #b91c1c;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --radius: 14px;
+            --shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.5;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Navbar */
+        .navbar {
+            background: linear-gradient(135deg, #4338ca 0%, #6366f1 100%);
+            color: #fff;
+            box-shadow: 0 2px 10px rgba(67, 56, 202, 0.25);
+        }
+
+        .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 14px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .brand {
+            font-size: 1.4rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .badge {
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            padding: 5px 14px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 32px 20px;
+            flex: 1;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            padding: 12px 20px;
+            border-radius: 10px;
+            color: #fff;
+            font-weight: 600;
+            font-size: 0.92rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            animation: slideIn 0.25s ease-out;
+        }
+
+        .toast.success { background-color: var(--success); }
+        .toast.error { background-color: var(--danger); }
+
+        @keyframes slideIn {
+            from { transform: translateY(-10px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Cards & Auth */
+        .card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            padding: 24px;
+        }
+
+        .auth-card {
+            max-width: 420px;
+            margin: 36px auto;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border);
+            background: #f9fafb;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            background: transparent;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--muted);
+            cursor: pointer;
+            transition: all 0.2s;
+            border-bottom: 3px solid transparent;
+        }
+
+        .tab-btn.active {
+            color: var(--primary);
+            background: #eef2ff;
+            border-bottom-color: var(--primary);
+        }
+
+        .auth-form {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+        }
+
+        .card-title {
+            font-size: 1.12rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .card-title.primary { color: var(--primary); }
+        .card-title.warning { color: var(--warning); }
+        .card-title.success { color: var(--success); }
+
+        /* Forms */
+        .form-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #374151;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            color: var(--text);
+            background: #fff;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+        }
+
+        /* Buttons */
+        .btn {
+            border: none;
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            color: #fff;
+        }
+
+        .btn:active { transform: scale(0.98); }
+        .btn-full { width: 100%; }
+        .btn-sm { padding: 6px 12px; font-size: 0.82rem; }
+
+        .btn-primary { background: var(--primary); }
+        .btn-primary:hover { background: var(--primary-hover); }
+
+        .btn-success { background: var(--success); }
+        .btn-success:hover { background: var(--success-hover); }
+
+        .btn-warning { background: var(--warning); }
+        .btn-warning:hover { background: var(--warning-hover); }
+
+        .btn-danger { background: var(--danger); }
+        .btn-danger:hover { background: var(--danger-hover); }
+
+        .btn-secondary {
+            background: #e5e7eb;
+            color: #374151;
+        }
+        .btn-secondary:hover { background: #d1d5db; }
+
+        /* Grid Layouts */
+        .section-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .grid-customer {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+        }
+
+        .search-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .search-row input { flex: 1; }
+
+        /* Tables */
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.92rem;
+        }
+
+        thead th {
+            background: #f3f4f6;
+            color: #4b5563;
+            font-weight: 700;
+            padding: 12px;
+            border-bottom: 2px solid var(--border);
+        }
+
+        thead th:first-child { border-top-left-radius: 8px; }
+        thead th:last-child { border-top-right-radius: 8px; }
+
+        tbody td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tbody tr:hover {
+            background: #f9fafb;
+        }
+
+        .text-center { text-align: center; }
+        .text-muted { color: var(--muted); }
+        .text-danger { color: var(--danger); }
+        .price-cell { color: var(--primary); font-weight: 700; }
+        .fw-600 { font-weight: 600; }
+
+        /* Footer */
+        footer {
+            background: #1f2937;
+            color: #9ca3af;
+            text-align: center;
+            padding: 16px;
+            font-size: 0.85rem;
+            margin-top: auto;
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .grid-3, .grid-2, .grid-customer {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="brand">StoreHub</div>
+            <div id="nav-user-info" class="nav-actions hidden">
+                <span id="user-badge" class="badge"></span>
+                <button onclick="logout()" class="btn btn-danger btn-sm">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Main Container -->
+    <main class="container">
+
+        <!-- Auth Section -->
+        <section id="auth-section" class="card auth-card">
+            <div class="tabs">
+                <button id="tab-login" onclick="switchAuthTab('login')" class="tab-btn active">Login</button>
+                <button id="tab-signup" onclick="switchAuthTab('signup')" class="tab-btn">Sign Up</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" onsubmit="handleLogin(event)" class="auth-form">
+                <div class="form-group">
+                    <label for="login-username">Username</label>
+                    <input type="text" id="login-username" placeholder="Enter your username" required>
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" placeholder="Enter your password" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+            </form>
+
+            <!-- Signup Form -->
+            <form id="signup-form" onsubmit="handleSignup(event)" class="auth-form hidden">
+                <div class="form-group">
+                    <label for="signup-username">Username</label>
+                    <input type="text" id="signup-username" placeholder="Choose a username" required>
+                </div>
+                <div class="form-group">
+                    <label for="signup-password">Password</label>
+                    <input type="password" id="signup-password" placeholder="Choose a password" required>
+                </div>
+                <div class="form-group">
+                    <label for="signup-type">Account Type</label>
+                    <select id="signup-type">
+                        <option value="customer">Customer</option>
+                        <option value="seller">Seller</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-success btn-full">Create Account</button>
+            </form>
+        </section>
+
+        <!-- Seller Dashboard -->
+        <section id="seller-section" class="section-stack hidden">
+            <div class="grid-3">
+                <!-- Add Product -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title primary">+ Add New Product</h2>
+                    </div>
+                    <form onsubmit="handleAddProduct(event)" class="form-stack">
+                        <div class="form-group">
+                            <label for="add-p-name">Product Name</label>
+                            <input type="text" id="add-p-name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="add-p-price">Price</label>
+                            <input type="number" step="0.01" min="0.01" id="add-p-price" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="add-p-amount">Available Amount</label>
+                            <input type="number" min="0" id="add-p-amount" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-full">Add Product</button>
+                    </form>
+                </div>
+
+                <!-- Update Price -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title warning">Update Price</h2>
+                    </div>
+                    <form onsubmit="handleChangePrice(event)" class="form-stack">
+                        <div class="form-group">
+                            <label for="cp-id">Product ID (id_p)</label>
+                            <input type="number" id="cp-id" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="cp-price">New Price</label>
+                            <input type="number" step="0.01" min="0.01" id="cp-price" required>
+                        </div>
+                        <button type="submit" class="btn btn-warning btn-full">Save Price</button>
+                    </form>
+                </div>
+
+                <!-- Update Amount -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title success">Update Stock Amount</h2>
+                    </div>
+                    <form onsubmit="handleChangeAmount(event)" class="form-stack">
+                        <div class="form-group">
+                            <label for="ca-id">Product ID (id_p)</label>
+                            <input type="number" id="ca-id" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="ca-amount">New Amount</label>
+                            <input type="number" min="0" id="ca-amount" required>
+                        </div>
+                        <button type="submit" class="btn btn-success btn-full">Save Amount</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <!-- My Products -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">My Products</h2>
+                        <button onclick="loadSellerProducts()" class="btn btn-secondary btn-sm">Refresh</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Product Name</th>
+                                    <th>Price</th>
+                                    <th>Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody id="seller-products-table">
+                                <tr><td colspan="3" class="text-center text-muted">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Sales Report -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Sales Report</h2>
+                        <button onclick="loadSellerSales()" class="btn btn-secondary btn-sm">Refresh</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Total Qty</th>
+                                    <th>Customer ID</th>
+                                    <th>Orders</th>
+                                </tr>
+                            </thead>
+                            <tbody id="seller-sales-table">
+                                <tr><td colspan="4" class="text-center text-muted">No sales yet</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Customer Dashboard -->
+        <section id="customer-section" class="section-stack hidden">
+            <div class="grid-customer">
+                <!-- Buy Product -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title primary">Buy Product</h2>
+                    </div>
+                    <form onsubmit="handleBuy(event)" class="form-stack">
+                        <div class="form-group">
+                            <label for="buy-id">Product ID (product_inf)</label>
+                            <input type="number" id="buy-id" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="buy-amount">Quantity</label>
+                            <input type="number" min="1" id="buy-amount" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-full">Confirm Purchase</button>
+                    </form>
+                </div>
+
+                <!-- Browse Products -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Browse Seller Products</h2>
+                    </div>
+                    <div class="search-row">
+                        <input type="number" id="browse-seller-id" placeholder="Enter Seller ID">
+                        <button onclick="browseSellerProducts()" class="btn btn-primary">Search</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Product Name</th>
+                                    <th>Price</th>
+                                    <th>Available</th>
+                                </tr>
+                            </thead>
+                            <tbody id="customer-products-table">
+                                <tr><td colspan="3" class="text-center text-muted">Enter a Seller ID to view products</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer>
+        &copy; 2026 StoreHub &mdash; FastAPI Offline Edition
+    </footer>
+
+    <script>
+        const API_BASE = "";
+
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${isError ? 'error' : 'success'}`;
+            setTimeout(() => toast.classList.add('hidden'), 3500);
+        }
+
+        function parseJwt(token) {
+            try {
+                const base64Url = token.split('.')[1];
+                const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+                const jsonPayload = decodeURIComponent(window.atob(base64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''));
+                return JSON.parse(jsonPayload);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function switchAuthTab(tab) {
+            const loginForm = document.getElementById('login-form');
+            const signupForm = document.getElementById('signup-form');
+            const tabLogin = document.getElementById('tab-login');
+            const tabSignup = document.getElementById('tab-signup');
+
+            if (tab === 'login') {
+                loginForm.classList.remove('hidden');
+                signupForm.classList.add('hidden');
+                tabLogin.classList.add('active');
+                tabSignup.classList.remove('active');
+            } else {
+                signupForm.classList.remove('hidden');
+                loginForm.classList.add('hidden');
+                tabSignup.classList.add('active');
+                tabLogin.classList.remove('active');
+            }
+        }
+
+        function getAuthHeaders() {
+            const token = localStorage.getItem('token');
+            return {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            };
+        }
+
+        function initApp() {
+            const token = localStorage.getItem('token');
+            const authSec = document.getElementById('auth-section');
+            const sellerSec = document.getElementById('seller-section');
+            const cusSec = document.getElementById('customer-section');
+            const navInfo = document.getElementById('nav-user-info');
+            const userBadge = document.getElementById('user-badge');
+
+            if (!token) {
+                authSec.classList.remove('hidden');
+                sellerSec.classList.add('hidden');
+                cusSec.classList.add('hidden');
+                navInfo.classList.add('hidden');
+                return;
+            }
+
+            const payload = parseJwt(token);
+            if (!payload) {
+                logout();
+                return;
+            }
+
+            authSec.classList.add('hidden');
+            navInfo.classList.remove('hidden');
+            const roleName = payload.type === 'seller' ? 'Seller' : 'Customer';
+            userBadge.textContent = `${roleName} (ID: ${payload.user_id})`;
+
+            if (payload.type === 'seller') {
+                sellerSec.classList.remove('hidden');
+                cusSec.classList.add('hidden');
+                loadSellerProducts();
+                loadSellerSales();
+            } else {
+                cusSec.classList.remove('hidden');
+                sellerSec.classList.add('hidden');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            initApp();
+            showToast('Logged out successfully');
+        }
+
+        // --- Auth Handlers ---
+        async function handleSignup(e) {
+            e.preventDefault();
+            const user_name = document.getElementById('signup-username').value;
+            const password = document.getElementById('signup-password').value;
+            const type = document.getElementById('signup-type').value;
+
+            try {
+                const res = await fetch(`${API_BASE}/makeaccount`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_name, password, type })
+                });
+                if (!res.ok) throw new Error('Signup failed (username may already exist)');
+                showToast('Account created! You can now log in.');
+                switchAuthTab('login');
+                e.target.reset();
+            } catch (err) {
+                showToast(err.message, true);
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const user_name = document.getElementById('login-username').value;
+            const password = document.getElementById('login-password').value;
+
+            try {
+                const res = await fetch(`${API_BASE}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_name, password })
+                });
+                if (!res.ok) throw new Error('Invalid username or password');
+                const data = await res.json();
+                localStorage.setItem('token', data.access_token);
+                showToast('Logged in successfully');
+                initApp();
+                e.target.reset();
+            } catch (err) {
+                showToast(err.message, true);
+            }
+        }
+
+        // --- Seller Handlers ---
+        async function handleAddProduct(e) {
+            e.preventDefault();
+            const name = document.getElementById('add-p-name').value;
+            const price = parseFloat(document.getElementById('add-p-price').value);
+            const amount = parseInt(document.getElementById('add-p-amount').value);
+
+            try {
+                const res = await fetch(`${API_BASE}/addpr`, {
+                    method: 'POST',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify({ name, price, amount })
+                });
+                if (!res.ok) throw new Error('Failed to add product');
+                showToast('Product added successfully');
+                e.target.reset();
+                loadSellerProducts();
+            } catch (err) {
+                showToast(err.message, true);
+            }
+        }
+
+        async function handleChangePrice(e) {
+            e.preventDefault();
+            const id_p = parseInt(document.getElementById('cp-id').value);
+            const price = parseFloat(document.getElementById('cp-price').value);
+
+            try {
+                const res = await fetch(`${API_BASE}/change_price`, {
+                    method: 'PUT',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify({ id_p, price, amount: 0 })
+                });
+                if (!res.ok) throw new Error('Failed to update price (check Product ID)');
+                showToast('Price updated successfully');
+                e.target.reset();
+                loadSellerProducts();
+            } catch (err) {
+                showToast(err.message, true);
+            }
+        }
+
+        async function handleChangeAmount(e) {
+            e.preventDefault();
+            const id_p = parseInt(document.getElementById('ca-id').value);
+            const amount = parseInt(document.getElementById('ca-amount').value);
+
+            try {
+                const res = await fetch(`${API_BASE}/change_amount`, {
+                    method: 'PUT',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify({ id_p, price: 1, amount })
+                });
+                if (!res.ok) throw new Error('Failed to update amount (check Product ID)');
+                showToast('Amount updated successfully');
+                e.target.reset();
+                loadSellerProducts();
+            } catch (err) {
+                showToast(err.message, true);
+            }
+        }
+
+        async function loadSellerProducts() {
+            const payload = parseJwt(localStorage.getItem('token'));
+            if (!payload) return;
+            const tbody = document.getElementById('seller-products-table');
+            try {
+                const res = await fetch(`${API_BASE}/all_products?id=${payload.user_id}`);
+                const products = await res.json();
+                if (!products.length) {
+                    tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted">No products added yet</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = products.map(p => `
+                    <tr>
+                        <td class="fw-600">${p.name}</td>
+                        <td class="price-cell">${p.price} EGP</td>
+                        <td>${p.amount}</td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                tbody.innerHTML = '<tr><td colspan="3" class="text-center text-danger">Error loading products</td></tr>';
+            }
+        }
+
+        async function loadSellerSales() {
+            const tbody = document.getElementById('seller-sales-table');
+            try {
+                const res = await fetch(`${API_BASE}/sellershow`, { headers: getAuthHeaders() });
+                if (!res.ok) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">No sales yet</td></tr>';
+                    return;
+                }
+                const sales = await res.json();
+                tbody.innerHTML = sales.map(s => `
+                    <tr>
+                        <td class="fw-600">${s.name}</td>
+                        <td>${s['sum(sales.amount)']}</td>
+                        <td>${s.id_cus}</td>
+                        <td>${s['count(sales.product)']}</td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center text-danger">Error loading sales</td></tr>';
+            }
+        }
+
+        // --- Customer Handlers ---
+        async function browseSellerProducts() {
+            const sellerId = document.getElementById('browse-seller-id').value;
+            if (!sellerId) return showToast('Please enter a Seller ID', true);
+            const tbody = document.getElementById('customer-products-table');
+            try {
+                const res = await fetch(`${API_BASE}/all_products?id=${sellerId}`);
+                const products = await res.json();
+                if (!products.length) {
+                    tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted">No products found for this seller</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = products.map(p => `
+                    <tr>
+                        <td class="fw-600">${p.name}</td>
+                        <td class="price-cell">${p.price} EGP</td>
+                        <td>${p.amount}</td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                showToast('Error loading products', true);
+            }
+        }
+
+        async function handleBuy(e) {
+            e.preventDefault();
+            const product_inf = parseInt(document.getElementById('buy-id').value);
+            const amount = parseInt(document.getElementById('buy-amount').value);
+
+            try {
+                const res = await fetch(`${API_BASE}/buy`, {
+                    method: 'PUT',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify({ product_inf, amount })
+                });
+                if (!res.ok) throw new Error('Purchase failed (check Product ID and stock)');
+                showToast('Purchase completed successfully!');
+                e.target.reset();
+                const sellerId = document.getElementById('browse-seller-id').value;
+                if (sellerId) browseSellerProducts();
+            } catch (err) {
+                showToast(err.message, true);
+            }
+        }
+
+        initApp();
+    </script>
+</body>
+</html>
