@@ -97,6 +97,17 @@ def add_money(id_user,money):
          return True
     except sqlite3.Error as e:
         print(f"error{e}")
+# def buy_book(id_user,id_copy):
+#     with connect() as conn:
+#         try:
+
+#            cursor= conn.execute(" update Copies set Status=? where Id_Copy=? and Status=? ",('sold',id_copy,'available'))
+#            conn.execute("select Users.Balance where ")
+#            if cursor.rowcount==0:
+#                conn.close()
+#                return False 
+#            cursor=conn.execute("select ")
+#            conn.execute("insert into Solds (Copy_Sold_Info,User_Info) values(?,?)",(id_copy,id_user))
           
 
 

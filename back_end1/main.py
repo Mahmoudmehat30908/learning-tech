@@ -1,6 +1,7 @@
-from fastapi import FastAPI , HTTPException
+from fastapi import FastAPI , HTTPException , Depends
 from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
+import auth
 app=FastAPI()
 app.add_middleware(
     CORSMiddleware,
@@ -8,6 +9,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+def check_id(user:dict=Depends(auth.current_user)):
+    return user["user_id"]
 import data_base
 data_base.make_tb()
 class user_info(BaseModel):
@@ -32,7 +35,8 @@ def log(data:user_info):
     log_id=data_base.login(data.user,data.password)
     if not log_id:
          raise HTTPException(status_code=404)
-    return log_id
+    token=auth.current_user(user_id=log_id["user_id"])
+    return {"access_token":token,"token_type":"bearer"}
 
 @app.post("/new_task")
 def new_task(data:take_data):
@@ -42,25 +46,25 @@ def new_task(data:take_data):
       raise HTTPException(status_code=404)
   return a
 
-@app.get("/home/{id}")
-def all_task(id:int):
+@app.get("/home")
+def all_task(id:int=Depends(check_id)):
      
       
      return  data_base.all_tasks(id) 
   
-@app.get("/{id}/show/{id_u}")
+@app.get("/show/{id_u}")
 def one(id:int,id_u:int):
   
     
-    if data_base.one_task(id,id_u)==None:
+    if data_base.one_task(id_u,id=Depends(check_id))==None:
       raise HTTPException (status_code=404)
     return data_base.one_task(id)
     
 
   
 
-@app.put("/change/{id}/{id_u}")
-def ch(id:int,data:update,id_u:int):
+@app.put("/change/{id_u}")
+def ch(data:update,id_u:int,id:int=Depends(check_id)):
   
        b= data_base.upd(id,data.text,id_u)
        if not b:
@@ -68,23 +72,23 @@ def ch(id:int,data:update,id_u:int):
         raise HTTPException (status_code=404)
        return b
 
-@app.delete("/del/{id}/{id_u}")
-def dell(id:int,id_u:int):
+@app.delete("/del/{id_u}")
+def dell(id_u:int,id:int=Depends(check_id)):
 
       c= data_base.delete1(id,id_u)
       if not c:
        raise HTTPException (status_code=404)
       return c
 
-@app.put("/done/{id}/{id_u}")
-def done(id:int,id_u:int):
+@app.put("/done/{id_u}")
+def done(id_u:int,id:int=Depends(check_id)):
 
      d= data_base.d_task(id,id_u)
      if not d:
        raise HTTPException (status_code=404)
      return d
 
-@app.get("/done_tasks/{id}")
-def show_all(id:int):
+@app.get("/done_tasks/")
+def show_all(id:int=Depends(check_id)):
 
         return data_base.show_d(id)
