@@ -1,5 +1,5 @@
 import sqlite3
-
+import bcrypt
 DATABASE_FILE="task.db"
 
 def get_connection():
@@ -16,8 +16,11 @@ def create_tables():
 
 def create_account(name:str,password):
    try:
+      passw=password.encode('utf-8')
+      salt=bcrypt.gensalt()
+      hash_pass=bcrypt.hashpw(passw,salt).decode('utf-8')
       with get_connection() as conn:
-         conn.execute("insert  into users (user_name,password) values(?,?)",(name,password))
+         conn.execute("insert  into users (user_name,password) values(?,?)",(name,hash_pass))
          return True
    except sqlite3.Error as e:
        print(f"database error : {e}")
@@ -25,10 +28,18 @@ def create_account(name:str,password):
 
 def authenticate_user(user_name:str,password):
    conn=get_connection()
-   cursor=conn.execute("select user_id from users where user_name=? and password=?",(user_name,password))
+   cursor=conn.execute("select user_name and password from users where user_name=? ",(user_name,))
    rows=cursor.fetchone()
-   conn.close()
-   return dict(rows) if rows else None
+   i= dict(rows) if rows else None
+   if i is None:
+      conn.close()
+      return False 
+   passw=password.encode('utf-8')
+   stored_pass=i["password"].encode('utf-8')
+   if bcrypt.checkpw(passw,stored_pass):
+      cursor=conn.execute("select id_user from users where user_name=? ",(user_name,))
+      row1=cursor.fetchone()
+      return dict(row1) if row1 else None
 
 def create_task(title:str,task:str ,id:int):
    try:
