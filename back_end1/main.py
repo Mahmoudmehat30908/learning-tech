@@ -20,7 +20,7 @@ class user_info(BaseModel):
 class take_data(BaseModel):
     title:str
     task:str
-    id_user:int
+   
 
 class update(BaseModel):
     text:str
@@ -35,13 +35,13 @@ def log(data:user_info):
     log_id=data_base.login(data.user,data.password)
     if not log_id:
          raise HTTPException(status_code=404)
-    token=auth.current_user(user_id=log_id["user_id"])
+    token=auth.create_token(user_id=log_id["user_id"])
     return {"access_token":token,"token_type":"bearer"}
 
 @app.post("/new_task")
-def new_task(data:take_data):
+def new_task(data:take_data,id=Depends(check_id)):
   
-  a= data_base.add_data(data.title,data.task,data.id_user)
+  a= data_base.add_data(data.title,data.task,id)
   if  not a :
       raise HTTPException(status_code=404)
   return a
@@ -53,10 +53,10 @@ def all_task(id:int=Depends(check_id)):
      return  data_base.all_tasks(id) 
   
 @app.get("/show/{id_u}")
-def one(id:int,id_u:int):
+def one(id_u:int,id:int=Depends(check_id)):
   
     
-    if data_base.one_task(id_u,id=Depends(check_id))==None:
+    if data_base.one_task(id_u,id)==None:
       raise HTTPException (status_code=404)
     return data_base.one_task(id)
     
