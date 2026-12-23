@@ -16,7 +16,7 @@ User_Name text not null unique,Password text not null , Balance float not null d
         """
         table2="""
 create table if not exists Books(Id_Book integer primary key autoincrement,Writer integer ,Type text not null ,
- Price_sold float not null  check(Price_sold>=0), Price_Borrowed float not null check(price_Borrow>=0),foreign key (Writer) references Users (Id_User))
+ Price_sold float not null  check(Price_sold>=0), Price_Borrowed float not null check(price_Borrowed>=0),foreign key (Writer) references Users (Id_User))
         """
         table3="""
 create table if not exists Copies(Id_Copy integer primary key autoincrement , Book_Info integer ,Status text not null check(lower(Status)in ('available','sold','borrowed')),foreign key (Book_Info) references Books(Id_Book))
@@ -25,7 +25,7 @@ create table if not exists Copies(Id_Copy integer primary key autoincrement , Bo
 create table if not exists Solds(Id_Sold integer primary key autoincrement,User_Info integer , Copy_Sold_Info integer,foreign key (User_Info) references Users(Id_User),foreign key ( Copy_Sold_Info) references Copies(Id_Copy) )
         """
         table5="""
-create table if not exists Borrowed(Id_Borrowed integer primary key autoincrement , User integer,Copy integer ,Date_Borrowed  text not null , Days_Borrowed integer default 0,foreign key (User) references Users(Id_User) ,foreign key (Copy) references Copies (Id_Copy) )
+create table if not exists Borrowed(Id_Borrowed integer primary key autoincrement , User integer,Copy integer ,Date_Borrowed  text not null , Days_Borrowed integer default 0,Is_Return integer  default 0,foreign key (User) references Users(Id_User) ,foreign key (Copy) references Copies (Id_Copy) )
         """
         conn.execute(table1)
         conn.execute(table2)
@@ -77,7 +77,7 @@ def login(user_name,password):
 def add_book(id_writer,type ,price_sold,price_borrow):
     try:
         with connect() as conn :
-            conn.execute("insert into Books(Writer,Type,Price_sold,Price_Borrow)values(?,?,?,?)",(id_writer,type,price_sold,price_borrow))
+            conn.execute("insert into Books(Writer,Type,Price_sold,Price_Borrowed)values(?,?,?,?)",(id_writer,type,price_sold,price_borrow))
             return True
     except sqlite3.Error as e:
         print(f"error{e}")
@@ -178,7 +178,33 @@ def check_days(id_copy):
         except sqlite3.Error as e:
             print(f'error{e}')
             return False
+        finally:
+            conn.close()
+def return_book(id_copy):
+    with connect() as conn:
+        try:
+          cursor=conn.execute("select User , Copy , Days_Borrowed from Borrowed where Copy=?",(id_copy,))
+          u=dict(cursor.fetchone())
+          if u["Days_Borrowed"]>20:
+              return False
+          conn.execute("update Copies set Status='available' where Id_Copy=?",(u["Copy"],))
+          conn.execute("update Borrowed set Is_Return=1 where Copy=? and Is_return=0",(u['Copy'],))
+          return True
+        except sqlite3.Error as e:
+            print(f"error {e}")
+            return False
+        finally:
+            conn.close()
 
- 
-            
+def is_blocked(id_user):
+    with connect() as conn:
+        cursor=conn.execute("Select Is_Blocked from Users where Id_User=? ",(id_user,))
+        return dict(cursor.fetchone())
+    conn.close()
+def show_Book(id_book,id_user):
+    with connect() as conn:
+        cursor=conn.execute("select User.Name , Book.Brice_Borrowed , Book.Brice_sold,Book.Writer,Book.Type,count(Copies.Book_info) from Users inner join Books on User.Id_user=Book.Writer , from Books left join Copies where Copies.Status='available' ordered by Books.Id_Book ")
+        rows=cursor.fetchall()
+        return [dict(row) for row in rows]
+        
      
