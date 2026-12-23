@@ -1,5 +1,6 @@
-import sqlite3
+import sqlite3 
 import bcrypt
+from datetime import date
 database="libarary.db"
 def connect():
     conn=sqlite3.connect(database)
@@ -10,27 +11,27 @@ def make_tables():
     with connect() as conn:
         table1="""
 create table if not exists Users(Id_User integer primary key autoincrement,Name text not null , 
-User_Name text not null unique,Password text not null , Balance float not null defualt 0 check(Balance>=0)
-,Role text not null check(lower(Role) in ('writer','reader')),Is_Bloked integer not null defualt 0 )
+User_Name text not null unique,Password text not null , Balance float not null default 0 check(Balance>=0)
+,Role text not null check(lower(Role) in ('writer','reader')),Is_Blocked integer not null default 0 )
         """
         table2="""
 create table if not exists Books(Id_Book integer primary key autoincrement,Writer integer ,Type text not null ,
- Price_sold float not null  check(Price_sold>=0), Price_Borrow float not null check(price_Borrow>=0),foreign key (Writer) references Users (Id_User))
+ Price_sold float not null  check(Price_sold>=0), Price_Borrowed float not null check(price_Borrow>=0),foreign key (Writer) references Users (Id_User))
         """
         table3="""
 create table if not exists Copies(Id_Copy integer primary key autoincrement , Book_Info integer ,Status text not null check(lower(Status)in ('available','sold','borrowed')),foreign key (Book_Info) references Books(Id_Book))
         """
         table4="""
-create table if not exists Solds(Id_Sold integer primary key autoincrement,User_Info integer , Copy_Sold_Info integer,foreign key (User_Info) references User(Id_User),foreign key ( Copy_Sold_Info) referenced Copies(Id_Copy) )
+create table if not exists Solds(Id_Sold integer primary key autoincrement,User_Info integer , Copy_Sold_Info integer,foreign key (User_Info) references Users(Id_User),foreign key ( Copy_Sold_Info) references Copies(Id_Copy) )
         """
         table5="""
-create table if not exists Borrowed(Id_Borrowed integer primary key autoincrement , User integer,Copy integer ,Date_Borrowed  text not null , Days_Borrowed integer not null,foreign key (User) references Users(Id_User) ,foreign key (Copy) references Copies (Id_Copy) )
+create table if not exists Borrowed(Id_Borrowed integer primary key autoincrement , User integer,Copy integer ,Date_Borrowed  text not null , Days_Borrowed integer default 0,foreign key (User) references Users(Id_User) ,foreign key (Copy) references Copies (Id_Copy) )
         """
-        conn=conn.execute(table1)
-        conn=conn.execute(table2)
-        conn=conn.execute(table3)
-        conn=conn.execute(table4)
-        conn=conn.execute(table5)
+        conn.execute(table1)
+        conn.execute(table2)
+        conn.execute(table3)
+        conn.execute(table4)
+        conn.execute(table5)
 
 # tb info
 #Users -Id_User-Name-User_Name-Password-Balance-Role-Is_Bloked
@@ -82,33 +83,102 @@ def add_book(id_writer,type ,price_sold,price_borrow):
         print(f"error{e}")
         return False
 def copies(number:int,id_book,status):
-    for i in range(number):
+    with connect() as conn:
+     for i in range(number):
         try:
-            with connect() as conn:
-                conn.execute("insert into Copies (Book_In,Status) values(?,?)",(id_book,status))
-                return True
+           
+                conn.execute("insert into Copies (Book_Info,Status) values(?,?)",(id_book,status))
+                
         except sqlite3.Error as e:
             print(f'error{e}')
             return False
+     return True
 def add_money(id_user,money):
     try:
      with connect() as conn:
          conn.execute("update Users set Balance=Balance+? where Id_User=?",(money,id_user))      
          return True
     except sqlite3.Error as e:
+
         print(f"error{e}")
-# def buy_book(id_user,id_copy):
-#     with connect() as conn:
-#         try:
+        return False
+def buy_book(id_user,id_book):
+    with connect() as conn:
+        try:
+            cursor=conn.execute("select Copies.Id_Copy ,Books.Price_sold from Copies inner join Books on Copies.Book_Info = Books.Id_Book where Copies.Status=? and Books.ID_Book=? limit 1 ",("available",id_book))
+            row=cursor.fetchone()
+            if row is None :
+                return False
+            i= dict(row)
+            cursor=conn.execute("select Balance from Users where Id_User=? and  Is_Blocked=0",(id_user,))
+            row2=cursor.fetchone()
+            if row2 is None:
+                return False
+            u=dict(row2)
+            if u["Balance"]>=i["Price_sold"]:
+                cursor=conn.execute("update Users set Balance=Balance-? where Id_User=? ",(i["Price_sold"],id_user))
+                if cursor.rowcount==0:
+                    return False
+                conn.execute("update Copies set Status=? where Id_Copy=? and Status='available'  ",("sold",i["Id_Copy"]))
+                conn.execute("insert into Solds (Copy_Sold_Info,User_Info)values(?,?)",(i["Id_Copy"],id_user))
+                return True
+            else:
+              return False
+        except sqlite3.Error as e:
+            print(f"error{e}")
+            return False
+        finally:
+            conn.close()
+    
+def Borrow(id_user,id_book):
+    with connect() as conn:
+        try:
+            cursor=conn.execute("select Copies.Id_Copy , Books.Price_Borrowed from Copies inner join Books on Copies.Book_Info=Books.Id_Book where Books.Id_Book=? and Copies.Status='available' limit 1",(id_book,))
+            row=cursor.fetchone()
+            if row is None:
+                return False
+            i=dict(row)
+            cursor=conn.execute("select Balance from Users where Id_User=? and Is_Blocked=0",(id_user,))
+            row2=cursor.fetchone()
+            if row2 is None:
+                return False
+            u=dict(row2)
+            if u["Balance"]>=i["Price_Borrowed"]:
+                conn.execute("update Users set Balance=Balance-? where Id_user=?",(i["Price_Borrowed"],id_user))
+                conn.execute("update Copies set Status=? where Id_Copy=? ",("borrowed",i["Id_Copy"]))
+                today=date.today().isoformat()
+                conn.execute("insert into Borrowed (User,Copy,Date_Borrowed) values (?,?,?)",(id_user,i["Id_Copy"],today))
+                return True
+            else:
+                return False
+        except sqlite3.Error as e:
+            print(f'error{e}')
+            return False
+def check_days(id_copy):
+    with connect() as conn :
+        try:
+            cursor=conn.execute("select Date_Borrowed , User from Borrowed where Copy=?",(id_copy,))
+            row=cursor.fetchone()
+            i=dict(row)
+            now_day=date.today()
+            date_b=date.fromisoformat(i["Date_Borrowed"])
+            days=(now_day-date_b).days
+            cursor=conn.execute("update Borrowed set Days_Borrowed=?  where  Copy=?",(days,id_copy))
+            
+            cursor=conn.execute("select Days_Borrowed from Borrowed where Copy=? ",(id_copy,))
+            u=dict(cursor.fetchone())
+            if u['Days_Borrowed']<=7:
+                return True
+            elif u["Days_Borrowed"]<=20:
+                fee=(u["Days_Borrowed"]-7)*20
+                conn.execute("update Users set Balance=Balance-? where Id_User=?",(fee,i["User"]))
+            else:
+                conn.execute("update Users set Is_Blocked=? where Id_User=?",(1,i["User"]))
+            return True
+        except sqlite3.Error as e:
+            print(f'error{e}')
+            return False
 
-#            cursor= conn.execute(" update Copies set Status=? where Id_Copy=? and Status=? ",('sold',id_copy,'available'))
-#            conn.execute("select Users.Balance where ")
-#            if cursor.rowcount==0:
-#                conn.close()
-#                return False 
-#            cursor=conn.execute("select ")
-#            conn.execute("insert into Solds (Copy_Sold_Info,User_Info) values(?,?)",(id_copy,id_user))
-          
-
-
-        
+ 
+            
+     
