@@ -28,7 +28,7 @@ def create_account(name:str,password):
 
 def authenticate_user(user_name:str,password):
    conn=get_connection()
-   cursor=conn.execute("select user_name and password from users where user_name=? ",(user_name,))
+   cursor=conn.execute("select user_name , password from users where user_name=? ",(user_name,))
    rows=cursor.fetchone()
    i= dict(rows) if rows else None
    if i is None:
@@ -37,10 +37,11 @@ def authenticate_user(user_name:str,password):
    passw=password.encode('utf-8')
    stored_pass=i["password"].encode('utf-8')
    if bcrypt.checkpw(passw,stored_pass):
-      cursor=conn.execute("select id_user from users where user_name=? ",(user_name,))
+      cursor=conn.execute("select user_id from users where user_name=? ",(user_name,))
       row1=cursor.fetchone()
       return dict(row1) if row1 else None
-
+   else:
+      return False
 def create_task(title:str,task:str ,id:int):
    try:
      with get_connection() as conn:
