@@ -19,13 +19,13 @@ create table if not exists Books(Id_Book integer primary key autoincrement,Name_
  Price_sold float not null  check(Price_sold>=0), Price_Borrowed float not null check(price_Borrowed>=0),foreign key (Writer) references Users (Id_User))
         """
         table3="""
-create table if not exists Copies(Id_Copy integer primary key autoincrement , Book_Info integer ,Status text default available check(lower(Status)in ('available','sold','borrowed')),foreign key (Book_Info) references Books(Id_Book))
+create table if not exists Copies(Id_Copy integer primary key autoincrement , Book_Info integer ,Status text default 'available' check(lower(Status)in ('available','sold','borrowed')),foreign key (Book_Info) references Books(Id_Book))
         """
         table4="""
 create table if not exists Solds(Id_Sold integer primary key autoincrement,User_Info integer , Copy_Sold_Info integer,foreign key (User_Info) references Users(Id_User),foreign key ( Copy_Sold_Info) references Copies(Id_Copy) )
         """
         table5="""
-create table if not exists Borrowed(Id_Borrowed integer primary key autoincrement , User integer,Copy integer ,Date_Borrowed  text not null , Days_Borrowed integer default 0,Is_Return integer  default 0,foreign key (User) references Users(Id_User) ,foreign key (Copy) references Copies (Id_Copy) )
+create table if not exists Borrowed(Id_Borrowed integer primary key autoincrement , User integer,Copy integer ,Date_Borrowed  text not null,fine_payed real default 0.0 , Days_Borrowed integer default 0,Is_Return integer  default 0,foreign key (User) references Users(Id_User) ,foreign key (Copy) references Copies (Id_Copy) )
         """
         conn.execute(table1)
         conn.execute(table2)
@@ -61,7 +61,7 @@ def login(user_name,password):
             row=cursor.fetchone()
             i=dict(row) if row else None
             if row is None:
-                conn.close()
+               
                 return False
             stored_pass=i["Password"].encode('utf-8')
             if bcrypt.checkpw(passw,stored_pass):
@@ -74,6 +74,8 @@ def login(user_name,password):
     except sqlite3.Error as e:
         print(f"error{e}")
         return False
+    finally:
+        conn.close()
 def add_book(id_writer,type ,price_sold,price_borrow,name_book):
     try:
         with connect() as conn :
@@ -160,14 +162,14 @@ def Borrow(id_user,id_book):
 def check_days(id_copy):
     with connect() as conn :
         try:
-            cursor=conn.execute("select Date_Borrowed , User from Borrowed where Copy=?",(id_copy,))
+            cursor=conn.execute("select Date_Borrowed ,fine_payed, User from Borrowed where Copy=?",(id_copy,))
             row=cursor.fetchone()
             i=dict(row)
             now_day=date.today()
             date_b=date.fromisoformat(i["Date_Borrowed"])
             days=(now_day-date_b).days
             conn.execute("update Borrowed set Days_Borrowed=?  where  Copy=?",(days,id_copy))
-            cursor= conn.execute("select Books.Writer from Books inner Join Copies on Books.Id_Book=Copies.Book_info where Copies.Book_info=?",(id_copy,))
+            cursor= conn.execute("select Books.Writer  from Books inner Join Copies on Books.Id_Book=Copies.Book_info where Copies.Id_Copy=?",(id_copy,))
             c=dict(cursor.fetchone())
             cursor=conn.execute("select Days_Borrowed from Borrowed where Copy=? ",(id_copy,))
             u=dict(cursor.fetchone())
@@ -175,8 +177,14 @@ def check_days(id_copy):
                 return True
             elif u["Days_Borrowed"]<=20:
                 fee=(u["Days_Borrowed"]-7)*20
-                conn.execute("update Users set Balance=Balance-? where Id_User=?",(fee,i["User"]))
-                conn.execute("update Users set Balance=Balance+? where Id_User=?",(fee,c['Writer']))
+                diff=fee-i["fine_payed"]
+                if diff>0:
+                 cursor=conn.execute("select Balance from Users where Id_user=?",(i["User"],))
+                 n=dict(cursor.fetchone())
+                 if n["Balance"]>diff:
+                    conn.execute("update Users set Balance=Balance-? where Id_User=? ",(fee,i["User"]))
+                    conn.execute("update Users set Balance=Balance+? where Id_User=?",(fee,c['Writer']))
+                    conn.execute("update Borrowed set fine_payed=fine_payed+? where Copy=?",(fee,id_copy))
             else:
                 conn.execute("update Users set Is_Blocked=? where Id_User=?",(1,i["User"]))
             return True
@@ -189,7 +197,10 @@ def return_book(id_copy,id_user):
     with connect() as conn:
         try:
           cursor=conn.execute("select User , Copy , Days_Borrowed from Borrowed where Copy=?",(id_copy,))
-          u=dict(cursor.fetchone())
+          row=cursor.fetchone()
+          if row is None:
+              return None
+          u=dict(row)
           
           conn.execute("update Copies set Status='available' where Id_Copy=?",(u["Copy"],))
           conn.execute("update Borrowed set Is_Return=1 where Copy=? and Is_return=0 and user=?",(u['Copy'],id_user))
@@ -208,7 +219,7 @@ def is_blocked(id_user):
         if row is None:
             return None
         i=dict(row)
-        return i["is_Blocked"]
+        return i["Is_Blocked"]
      finally:
       conn.close()
         
@@ -216,7 +227,7 @@ def is_blocked(id_user):
 def show_Book():
     try:
         with connect() as conn:
-            cursor=conn.execute("select Users.Name ,Books.Name_Book, Books.Brice_Borrowed ,Books.Id_Book, Books.Brice_sold,Books.Writer,Book.Type,count(Copies.Id_Copy) from Users inner join Books on Users.Id_user=Books.Writer  Books left join Copies on Books.Id_Book=Copies.Book_Info and Copies.Status='available' group by Books.Id_Book ")
+            cursor=conn.execute("select Users.Name ,Books.Name_Book, Books.Price_Borrowed ,Books.Id_Book, Books.Price_sold,Books.Writer,Books.Type,count(Copies.Id_Copy) from Books inner join Users on Users.Id_user=Books.Writer  left join Copies on Books.Id_Book=Copies.Book_Info and Copies.Status='available' group by Books.Id_Book ")
             rows=cursor.fetchall()
             if rows is None :
                 return None
@@ -229,7 +240,7 @@ def show_Book():
 def one_book(id_book):
     with connect() as conn:
         try:
-            cursor=conn.execute("select Users.Name ,Books.Name_Book, Books.Brice_Borrowed ,Books.Id_Book, Books.Brice_sold,Books.Writer,Book.Type,count(Copies.Id_Copy) from Users inner join Books on Users.Id_user=Books.Writer  Books left join Copies on Books.Id_Book=Copies.Book_Info and Copies.Status='available'  where Books.Id_Book=? group by Books.Id_Book ",(id_book,))
+            cursor=conn.execute("select Users.Name ,Books.Name_Book, Books.Price_Borrowed ,Books.Id_Book, Books.Price_sold,Books.Writer,Books.Type,count(Copies.Id_Copy) from Books inner join Users on Users.Id_user=Books.Writer   left join Copies on Books.Id_Book=Copies.Book_Info and Copies.Status='available'  where Books.Id_Book=? group by Books.Id_Book ",(id_book,))
             row=cursor.fetchone()
             if row is None :
                             return None
@@ -239,7 +250,7 @@ def one_book(id_book):
 def Profile_reader(id_user):
     with connect() as conn:
         try:
-            cursor=conn.execute("select Books.Name , Copies.Book_Info, Copies.Status, Copies.Id_Copy, Borrowed.User,Borrowed.Days_Borrowed,Borrowed.Date_Borrowed from Books inner join Copies on Books.Id_Book=Copies.Book_Info inner join Borrowed on Borrowed.Copy=Copies.Id_Copy where Borrowed.User=? group by Borrowed.USer",(id_user,))
+            cursor=conn.execute("select Books.Name_Book , Copies.Book_Info, Copies.Status, Copies.Id_Copy, Borrowed.User,Borrowed.Days_Borrowed,Borrowed.Date_Borrowed from Books inner join Copies on Books.Id_Book=Copies.Book_Info inner join Borrowed on Borrowed.Copy=Copies.Id_Copy where Borrowed.User=? ",(id_user,))
             rows=cursor.fetchall()
             if rows is None :
                     return None
@@ -252,6 +263,8 @@ def num_borrow(id_user):
      try:
          cursor=conn.execute("select count(*)  as number ,Copy from Borrowed where User=? and Is_Return=0",(id_user,))
          row=cursor.fetchone()
+         if row is None:
+             return None
          i= dict(row)
          return i 
      finally:

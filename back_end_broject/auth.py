@@ -6,7 +6,7 @@ security=HTTPBearer()
 SECERT_KEY="MNLKPO09"
 ALGORITHM="HS256"
 def create_token(type:str,id:int):
-    payload={"Id_User":id,"Type":type,"exp":datetime.now(timezone.utc)+timedelta(hour=2)}
+    payload={"Id_User":id,"Type":type,"exp":datetime.now(timezone.utc)+timedelta(hours=2)}
     token=jwt.encode(payload,SECERT_KEY,algorithm=ALGORITHM)
     return token
 def check_account(credentials: HTTPAuthorizationCredentials = Depends(security)):

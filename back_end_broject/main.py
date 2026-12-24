@@ -33,7 +33,7 @@ def check_vaild_reader(user:dict=Depends(auth.check_account)):
     
     if user["Type"].lower()!='reader':
         raise HTTPException(status_code=403)
-    if database.is_blocked(user['Id_User'])==None:
+    if database.is_blocked(user['Id_User']) is None:
         raise HTTPException(status_code=401)
     if database.is_blocked(user['Id_User'])==1:
         raise HTTPException(status_code=403)
@@ -48,6 +48,7 @@ def show_all_books():
     e=database.show_Book()
     if e is None :
        print(" no Books ")
+    return e
 @app.post("/home/make_account")
 def signup(data:MakeAccoount):
     u=database.signup(data.name,data.user_name,data.password,data.role)
@@ -64,7 +65,8 @@ def login_acc(data:login):
 @app.post("/home/add_book")
 def add_book(data:Book_input,id=Depends(check_writer)):
     i=database.add_book(id,data.type,data.price_sold,data.price_Borrow,data.name_book)
-    
+    if  i  is False:
+        raise HTTPException(status_code=404)
     u=database.copies(data.amount,i["Id_Book"])
     if not u :
        raise HTTPException(status_code=404)
@@ -84,7 +86,7 @@ def buy_book(id_book,id=Depends(check_vaild_reader)):
     if not r:
         raise HTTPException(status_code=404)
     return r 
-@app.put("home/book_detiles/{id_book}/Borrow_book")
+@app.put("/home/book_detiles/{id_book}/Borrow_book")
 def Borrow_book(id_book,id=Depends(check_vaild_reader)):
     book=database.one_book(id_book)
     if book is None:
@@ -93,14 +95,14 @@ def Borrow_book(id_book,id=Depends(check_vaild_reader)):
     if not t :
         raise HTTPException(status_code=404)
     return t 
-@app.get("home/profile")
+@app.get("/home/profile")
 def profile_r(id=Depends(check_vaild_reader)):
     y=database.Profile_reader(id)
     if y is None:
         print("no book")
         return False
     return y
-@app.put("home/profile/return_Book/{id_book}")
+@app.put("/home/profile/return_Book/{id_book}")
 def return_book(id_book,id=Depends(check_vaild_reader)):
     book=database.one_book(id_book)
     if book is None :
