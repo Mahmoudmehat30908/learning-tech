@@ -15,7 +15,7 @@ User_Name text not null unique,Password text not null , Balance float not null d
 ,Role text not null check(lower(Role) in ('writer','reader')),Is_Blocked integer not null default 0 )
         """
         table2="""
-create table if not exists Books(Id_Book integer primary key autoincrement,Writer integer ,Type text not null ,
+create table if not exists Books(Id_Book integer primary key autoincrement,Name_Book text not null,Writer integer ,Type text not null ,
  Price_sold float not null  check(Price_sold>=0), Price_Borrowed float not null check(price_Borrowed>=0),foreign key (Writer) references Users (Id_User))
         """
         table3="""
@@ -74,10 +74,10 @@ def login(user_name,password):
     except sqlite3.Error as e:
         print(f"error{e}")
         return False
-def add_book(id_writer,type ,price_sold,price_borrow):
+def add_book(id_writer,type ,price_sold,price_borrow,name_book):
     try:
         with connect() as conn :
-            conn.execute("insert into Books(Writer,Type,Price_sold,Price_Borrowed)values(?,?,?,?)",(id_writer,type,price_sold,price_borrow))
+            conn.execute("insert into Books(Writer,Type,Price_sold,Price_Borrowed,Name_Book)values(?,?,?,?,?)",(id_writer,type,price_sold,price_borrow,name_book))
             return True
     except sqlite3.Error as e:
         print(f"error{e}")
@@ -180,15 +180,14 @@ def check_days(id_copy):
             return False
         finally:
             conn.close()
-def return_book(id_copy):
+def return_book(id_copy,id_user):
     with connect() as conn:
         try:
           cursor=conn.execute("select User , Copy , Days_Borrowed from Borrowed where Copy=?",(id_copy,))
           u=dict(cursor.fetchone())
-          if u["Days_Borrowed"]>20:
-              return False
+          
           conn.execute("update Copies set Status='available' where Id_Copy=?",(u["Copy"],))
-          conn.execute("update Borrowed set Is_Return=1 where Copy=? and Is_return=0",(u['Copy'],))
+          conn.execute("update Borrowed set Is_Return=1 where Copy=? and Is_return=0 and user=?",(u['Copy'],id_user))
           return True
         except sqlite3.Error as e:
             print(f"error {e}")
@@ -198,13 +197,58 @@ def return_book(id_copy):
 
 def is_blocked(id_user):
     with connect() as conn:
+     try:
         cursor=conn.execute("Select Is_Blocked from Users where Id_User=? ",(id_user,))
-        return dict(cursor.fetchone())
-    conn.close()
-def show_Book(id_book,id_user):
-    with connect() as conn:
-        cursor=conn.execute("select User.Name , Book.Brice_Borrowed , Book.Brice_sold,Book.Writer,Book.Type,count(Copies.Book_info) from Users inner join Books on User.Id_user=Book.Writer , from Books left join Copies where Copies.Status='available' ordered by Books.Id_Book ")
-        rows=cursor.fetchall()
-        return [dict(row) for row in rows]
+        row=cursor.fetchone()
+        if row is None:
+            return None
+        i=dict(row)
+        return i["is_Blocked"]
+     finally:
+      conn.close()
         
-     
+    conn.close()
+def show_Book():
+    try:
+        with connect() as conn:
+            cursor=conn.execute("select Users.Name ,Books.Name_Book, Books.Brice_Borrowed ,Books.Id_Book, Books.Brice_sold,Books.Writer,Book.Type,count(Copies.Id_Copy) from Users inner join Books on Users.Id_user=Books.Writer  Books left join Copies on Books.Id_Book=Copies.Book_Info and Copies.Status='available' group by Books.Id_Book ")
+            rows=cursor.fetchall()
+            if rows is None :
+                return None
+            return [dict(row) for row in rows]
+        
+    finally:
+        conn.close()
+    
+        
+def one_book(id_book):
+    with connect() as conn:
+        try:
+            cursor=conn.execute("select Users.Name ,Books.Name_Book, Books.Brice_Borrowed ,Books.Id_Book, Books.Brice_sold,Books.Writer,Book.Type,count(Copies.Id_Copy) from Users inner join Books on Users.Id_user=Books.Writer  Books left join Copies on Books.Id_Book=Copies.Book_Info and Copies.Status='available'  where Books.Id_Book=? group by Books.Id_Book ",(id_book,))
+            row=cursor.fetchone()
+            if row is None :
+                            return None
+            return dict(row)
+        finally:
+            conn.close()
+def Profile_reader(id_user):
+    with connect() as conn:
+        try:
+            cursor=conn.execute("select Books.Name , Copies.Book_Info, Copies.Status, Copies.Id_Copy, Borrowed.User,Borrowed.Days_Borrowed,Borrowed.Date_Borrowed from Books inner join Copies on Books.Id_Book=Copies.Book_Info inner join Borrowed on Borrowed.Copy=Copies.Id_Copy where Borrowed.User=? group by Borrowed.USer",(id_user,))
+            rows=cursor.fetchall()
+            if rows is None :
+                    return None
+            return [dict(row) for row in rows]
+        
+        finally:
+          conn.close()
+def num_borrow(id_user):
+    with connect() as conn:
+     try:
+         cursor=conn.execute("select count(*)  as number ,Copy from Borrowed where User=? and Is_Return=0",(id_user,))
+         row=cursor.fetchone()
+         i= dict(row)
+         return i 
+     finally:
+         conn.close()
+         

@@ -1,0 +1,113 @@
+from fastapi import FastAPI , HTTPException , Depends
+from pydantic import BaseModel
+import auth
+import database
+app=FastAPI()
+class MakeAccoount(BaseModel):
+    name:str
+    user_name:str
+    password:str
+    role:str
+class login(BaseModel):
+    user_name:str
+    password:str
+class Book_input(BaseModel):
+    name_book:str
+    type:str
+    price_sold:int
+    price_Borrow:int
+    amount:int
+class Book_output(BaseModel):
+    writer_name:str
+    book_name:str
+    Brice_sold:float
+    Brice_Borrow:float
+    type:str
+    amount:int
+def check_writer(user:dict=Depends(auth.check_account)):
+    if user['Type']!='writer':
+        raise HTTPException(status_code=403)
+    return user['Id_User']
+def check_vaild_reader(user:dict=Depends(auth.check_account)):
+    
+    if user["Type"].lower()!='reader':
+        raise HTTPException(status_code=403)
+    if database.is_blocked(user['Id_User'])==None:
+        raise HTTPException(status_code=401)
+    if database.is_blocked(user['Id_User'])==1:
+        raise HTTPException(status_code=403)
+    number=database.num_borrow(user["Id_User"])
+    if number["number"]!=0:
+        days=database.check_days(number["Copy"])
+        if not days:
+             raise HTTPException(status_code=403)
+    return user['Id_User']
+@app.get("/home")
+def show_all_books():
+    e=database.show_Book()
+    if e is None :
+       print(" no Books ")
+@app.post("/home/make_account")
+def signup(data:MakeAccoount):
+    u=database.signup(data.name,data.user_name,data.password,data.role)
+    if not u :
+        raise HTTPException(status_code=404)
+    return u 
+@app.post("/home/to_account")
+def login_acc(data:login):
+    f=database.login(data.user_name,data.password)
+    if not f :
+        raise HTTPException(status_code=404)
+    token=auth.create_token(type=f["Role"],id=f["Id_User"])
+    return {"access_token":token,"token_type":"bearer"}
+@app.post("/home/add_book")
+def add_book(data:Book_input,id=Depends(check_writer)):
+    i=database.add_book(id,data.type,data.price_sold,data.price_Borrow,data.name_book)
+    if not i :
+        raise HTTPException(status_code=404)
+    return i 
+@app.post("/home/profile/add_money")
+def add_money(money,id=Depends(check_vaild_reader)):
+    e=database.add_money(id,money)
+    if not e :
+        raise HTTPException(status_code=404)
+    return e
+@app.put("/home/book_detiles/{id_book}/buy_book")
+def buy_book(id_book,id=Depends(check_vaild_reader)):
+    book=database.one_book(id_book)
+    if book is None:
+        print("no book")
+    r=database.buy_book(id,id_book)
+    if not r:
+        raise HTTPException(status_code=404)
+    return r 
+@app.put("home/book_detiles/{id_book}/Borrow_book")
+def Borrow_book(id_book,id=Depends(check_vaild_reader)):
+    book=database.one_book(id_book)
+    if book is None:
+        print("no book")
+    t=database.Borrow(id,id_book)
+    if not t :
+        raise HTTPException(status_code=404)
+    return t 
+@app.get("home/profile")
+def profile_r(id=Depends(check_vaild_reader)):
+    y=database.Profile_reader(id)
+    if y is None:
+        print("no book")
+        return False
+    return y
+@app.put("home/profile/return_Book/{id_book}")
+def return_book(id_book,id=Depends(check_vaild_reader)):
+    book=database.one_book(id_book)
+    if book is None :
+        print("no book")
+        return False
+    r=database.return_book(id_book,id)
+    if not r :
+        raise HTTPException(status_code=404)
+    return r 
+
+
+
+    
