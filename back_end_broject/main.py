@@ -3,6 +3,7 @@ from pydantic import BaseModel
 import auth
 import database
 app=FastAPI()
+database.make_tables()
 class MakeAccoount(BaseModel):
     name:str
     user_name:str
@@ -63,9 +64,11 @@ def login_acc(data:login):
 @app.post("/home/add_book")
 def add_book(data:Book_input,id=Depends(check_writer)):
     i=database.add_book(id,data.type,data.price_sold,data.price_Borrow,data.name_book)
-    if not i :
-        raise HTTPException(status_code=404)
-    return i 
+    
+    u=database.copies(data.amount,i["Id_Book"])
+    if not u :
+       raise HTTPException(status_code=404)
+    return u
 @app.post("/home/profile/add_money")
 def add_money(money,id=Depends(check_vaild_reader)):
     e=database.add_money(id,money)
@@ -108,6 +111,7 @@ def return_book(id_book,id=Depends(check_vaild_reader)):
         raise HTTPException(status_code=404)
     return r 
 
-
-
-    
+@app.get("/home/profile_writer")
+def w_p(id=Depends(check_writer)):
+    r=database.writer_pr(id)
+    return r
