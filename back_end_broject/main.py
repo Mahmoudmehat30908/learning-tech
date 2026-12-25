@@ -103,12 +103,12 @@ def profile_r(id=Depends(check_vaild_reader)):
         
     return y
 @app.put("/home/profile/return_Book/{id_book}")
-def return_book(id_book:int,id=Depends(check_vaild_reader)):
-    book=database.one_book(id_book)
+def return_book(id_copy:int,id=Depends(check_vaild_reader)):
+    book=database.one_book(id_copy)
     if book is None :
         raise HTTPException(status_code=404,detail="no Book ")
        
-    r=database.return_book(id_book,id)
+    r=database.return_book(id_copy,id)
     if not r :
         raise HTTPException(status_code=404)
     return r 

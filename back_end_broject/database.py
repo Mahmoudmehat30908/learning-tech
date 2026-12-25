@@ -73,8 +73,10 @@ def add_book(id_writer:int,type:str ,price_sold:float,price_borrow:float,name_bo
     try:
         with connect() as conn :
             conn.execute("insert into Books(Writer,Type,Price_sold,Price_Borrowed,Name_Book)values(?,?,?,?,?)",(id_writer,type,price_sold,price_borrow,name_book))
+            
             cursor=conn.execute("select Id_Book from Books where Name_Book=?",(name_book,))
-            return dict(cursor.fetchone()) 
+            o=cursor.fetchone()
+            return dict(o)  if o else None
     except sqlite3.Error as e:
         print(f"error{e}")
         return False
@@ -92,8 +94,7 @@ def copies(number:int,id_book:int):
     except sqlite3.Error as e:
             print(f'error{e}')
             return False
-    finally:
-            conn.close()
+    
 def add_money(id_user:int,money:float):
     try:
      with connect() as conn:
@@ -103,8 +104,7 @@ def add_money(id_user:int,money:float):
 
         print(f"error{e}")
         return False
-    finally:
-        conn.close()
+    
 def buy_book(id_user:int,id_book:int):
     with connect() as conn:
         try:
@@ -131,8 +131,7 @@ def buy_book(id_user:int,id_book:int):
         except sqlite3.Error as e:
             print(f"error{e}")
             return False
-        finally:
-            conn.close()
+        
     
 def Borrow(id_user:int,id_book:int):
     with connect() as conn:
@@ -183,7 +182,8 @@ def check_days(id_copy:int):
                 diff=fee-i["fine_payed"]
                 if diff>0:
                  cursor=conn.execute("select Balance from Users where Id_user=?",(i["User"],))
-                 n=dict(cursor.fetchone()) if row else None
+                 d=cursor.fetchone()
+                 n=dict(d) if d else None
                  if n["Balance"]>=diff:
                     conn.execute("update Users set Balance=Balance-? where Id_User=? ",(diff,i["User"]))
                     conn.execute("update Users set Balance=Balance+? where Id_User=?",(diff,c['Writer']))
@@ -216,16 +216,14 @@ def return_book(id_copy:int,id_user:int):
 
 def is_blocked(id_user:int):
     with connect() as conn:
-     try:
+    
         cursor=conn.execute("Select Is_Blocked from Users where Id_User=? ",(id_user,))
         row=cursor.fetchone()
         if row is None:
             return None
         i=dict(row)
         return i["Is_Blocked"]
-     finally:
-      conn.close()
-        
+     
     
 def show_Book():
     try:
@@ -242,14 +240,13 @@ def show_Book():
         
 def one_book(id_book:int):
     with connect() as conn:
-        try:
+       
             cursor=conn.execute("select Users.Name ,Books.Name_Book, Books.Price_Borrowed ,Books.Id_Book, Books.Price_sold,Books.Writer,Books.Type,count(Copies.Id_Copy) from Books inner join Users on Users.Id_user=Books.Writer   left join Copies on Books.Id_Book=Copies.Book_Info and Copies.Status='available'  where Books.Id_Book=? group by Books.Id_Book ",(id_book,))
             row=cursor.fetchone()
             if row is None :
                             return None
             return dict(row)
-        finally:
-            conn.close()
+       
 def Profile_reader(id_user:int):
     with connect() as conn:
         try:
@@ -263,15 +260,14 @@ def Profile_reader(id_user:int):
           conn.close()
 def num_borrow(id_user:int):
     with connect() as conn:
-     try:
+    
          cursor=conn.execute("select count(*)  as number ,Copy from Borrowed where User=? and Is_Return=0",(id_user,))
          row=cursor.fetchone()
          if row is None:
              return None
          i= dict(row)
          return i 
-     finally:
-         conn.close()
+     
 
 def writer_pr(id_user:int):
     with connect() as conn:
